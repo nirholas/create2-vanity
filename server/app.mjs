@@ -12,7 +12,7 @@
  */
 
 import { createRouter, json, text, body, assert, HttpError } from './router.mjs';
-import { issuerKey, publicIssuers } from './keys.mjs';
+import { issuerKey, publicIssuers, pqCoSigner, publicPqCosign, pqVerifyPolicy } from './keys.mjs';
 import { difficulty, rarity, normalizePattern, expectedAttempts, DIFFICULTY_MODEL } from '../src/difficulty.js';
 import { create2Address, createAddress, initCodeHash, describeDeployment, parseHex, randomSalt } from '../src/create2.js';
 import { eip55Checksum, inspectAddress } from '../src/address.js';
@@ -234,7 +234,7 @@ router.post('/api/attest', async ({ req, env }) => {
 	}
 
 	return json({
-		attestation: signAttestation({ core, signingKey: key.privateKey }),
+		attestation: signAttestation({ core, signingKey: key.privateKey, pq: pqCoSigner(env) }),
 		issuer: key.address,
 		ephemeralKey: key.ephemeral,
 		verify: '/api/verify',
@@ -250,7 +250,7 @@ router.post('/api/verify', async ({ req, env }) => {
 	const b = await body(req);
 	const doc = b.attestation ?? b;
 	assert(doc && typeof doc === 'object', 'send { "attestation": { … } }');
-	return json(verifyAttestation(doc, { issuers: publicIssuers(env).map((i) => i.address) }));
+	return json(verifyAttestation(doc, { issuers: publicIssuers(env).map((i) => i.address), pq: pqVerifyPolicy(env) }));
 });
 
 // ── Chains ───────────────────────────────────────────────────────────────────
@@ -282,6 +282,7 @@ router.get('/.well-known/create2-vanity.json', ({ env, url }) => json({
 	protocols: { attestation: ATTESTATION_PROTOCOL, difficultyModel: DIFFICULTY_MODEL },
 	eip712: { typeHash: TYPE_HASH, domainSeparator: DOMAIN_SEPARATOR_HEX, type: ATTESTATION_TYPE },
 	issuers: publicIssuers(env),
+	pqCosign: publicPqCosign(env),
 	endpoints: {
 		derive: `${url.origin}/api/derive`,
 		quote: `${url.origin}/api/quote`,

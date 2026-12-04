@@ -145,3 +145,24 @@ test('an unknown API path 404s as JSON, and a page path falls through', async ()
 	assert.equal(missing.status, 404);
 	assert.equal(await handle(new Request(`${BASE}/some/page.html`), {}), null);
 });
+
+test('issued attestations carry an ML-DSA-87 co-signature under the published key', async () => {
+	const wellKnown = await call('/.well-known/create2-vanity.json');
+	const block = wellKnown.json.pqCosign;
+	assert.equal(block.alg, 'ML-DSA-87');
+	assert.equal(block.purpose, 'create2-vanity-attestation');
+	assert.equal(block.keys.length, 1);
+	assert.match(block.keys[0].kid, /^mldsa87:[0-9a-f]{32}$/);
+
+	const issued = await call('/api/attest', { deployer: ARACHNID, salt: SALT, initCodeHash: HASH, prefix: '00000000', attempts: 4_294_967_296 });
+	assert.equal(issued.status, 200);
+	assert.equal(issued.json.attestation.pq.kid, block.keys[0].kid);
+
+	const ok = await call('/api/verify', { attestation: issued.json.attestation });
+	assert.equal(ok.json.valid, true, JSON.stringify(ok.json.checks.filter((c) => !c.pass)));
+	assert.equal(ok.json.checks.find((c) => c.id === 'pqCosign').pass, true);
+
+	const forged = { ...issued.json.attestation, pq: { ...issued.json.attestation.pq, kid: `mldsa87:${'0'.repeat(32)}` } };
+	const rejected = await call('/api/verify', { attestation: forged });
+	assert.equal(rejected.json.valid, false);
+});

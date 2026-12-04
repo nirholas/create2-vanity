@@ -27,6 +27,7 @@ import { difficulty, rarity, formatAttempts, formatDuration, normalizePattern } 
 import { validatePattern, validateAddress, validateInitCodeHash } from '../src/validation.js';
 import { eip55Checksum } from '../src/address.js';
 import { verifyAttestation } from '../src/attestation.js';
+import { pqPolicyFromWellKnown } from '../src/pq-cosign.js';
 import { CHAINS, getChain, hasCode, ARACHNID_PROXY, FACTORY_LABELS } from '../src/chains.js';
 
 const DEFAULT_API = process.env.CREATE2_VANITY_API || 'https://create2-vanity.dev';
@@ -286,15 +287,20 @@ async function cmdVerify() {
 	const doc = raw.attestation ?? raw;
 
 	let issuers = null;
+	let pq = null;
 	const api = String(flags.api || DEFAULT_API).replace(/\/$/, '');
 	try {
 		const r = await fetch(`${api}/.well-known/create2-vanity.json`);
-		if (r.ok) issuers = ((await r.json()).issuers || []).map((i) => i.address);
+		if (r.ok) {
+			const wellKnown = await r.json();
+			issuers = (wellKnown.issuers || []).map((i) => i.address);
+			pq = pqPolicyFromWellKnown(wellKnown);
+		}
 	} catch {
 		issuers = null;
 	}
 
-	const result = verifyAttestation(doc, issuers?.length ? { issuers } : {});
+	const result = verifyAttestation(doc, { ...(issuers?.length ? { issuers } : {}), ...(pq ? { pq } : {}) });
 	if (flags.json) {
 		console.log(JSON.stringify({ ...result, issuersPinned: !!issuers?.length }, null, 2));
 		process.exitCode = result.valid ? 0 : 1;

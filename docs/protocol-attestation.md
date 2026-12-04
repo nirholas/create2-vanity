@@ -99,8 +99,12 @@ function check(Attestation calldata a, bytes calldata sig) internal pure returns
 ```js
 import { verifyAttestation } from 'create2-vanity/attestation';
 
-const issuers = (await (await fetch(BASE + '/.well-known/create2-vanity.json')).json()).issuers.map((i) => i.address);
-const result  = verifyAttestation(attestation, { issuers });
+import { pqPolicyFromWellKnown } from 'create2-vanity/pq-cosign';
+
+const wellKnown = await (await fetch(BASE + '/.well-known/create2-vanity.json')).json();
+const issuers = wellKnown.issuers.map((i) => i.address);
+const pq      = pqPolicyFromWellKnown(wellKnown);   // null if the issuer publishes no ML-DSA-87 key
+const result  = verifyAttestation(attestation, { issuers, ...(pq ? { pq } : {}) });
 ```
 
 | Check | What it recomputes |
@@ -113,13 +117,47 @@ const result  = verifyAttestation(attestation, { issuers });
 | `freshness` | The nonce is well-formed and the issue time is not in the future. |
 | `signature` | The EIP-712 digest recovers a signer, matching the stated one. |
 | `issuerPinned` | The signer is on the published issuer list. |
+| `pqCosign` | The ML-DSA-87 co-signature verifies under a published key (see below). |
 
 Verifying with no issuer list is still useful here, unlike in a wallet-grinding
 tool: the derivation check passes or fails on its own, and the audit says which
 guarantees you did and did not get.
 
+## Post-quantum co-signature
+
+The secp256k1 signature is what `ecrecover` checks, and it is classical: anyone
+who can solve the elliptic-curve discrete log (a large quantum computer, or a
+classical breakthrough) can forge it for any issuer address. The derivation
+check needs no signature and survives that, but provenance would not. So the
+service also co-signs every attestation with ML-DSA-87 (FIPS 204, the CNSA 2.0
+signature). The co-signature sits in a `pq` field outside the EIP-712 struct, so
+the digest, the type hash and every deployed Solidity verifier are unchanged.
+
+```
+message' = UTF-8("three.ws/pq-cosign/v1\n" + "create2-vanity-attestation" + "\n" + issuer + "\n") || digest
+pq       = { v: 1, alg: "ML-DSA-87", kid, sig: base64url(ML-DSA-87.sign(message', sk)) }
+```
+
+`digest` is the 32-byte EIP-712 digest, the exact bytes the secp256k1 signature
+covers. `issuer` is the EIP-55 issuer address, so a co-signature cannot be moved
+onto a document naming another signer. `kid` is `mldsa87:` plus the first 32 hex
+characters of sha256 of the 2,592-byte public key; the key itself is published
+under `pqCosign.keys` in `/.well-known/create2-vanity.json`. The construction is
+byte-compatible with the three.ws platform's `three.ws/pq-cosign/v1` verifiers.
+
+Given the published keys, a co-signature that verifies passes; one that is
+malformed, under an unknown kid, or does not verify always fails; a missing one
+fails only when the verifier requires it. That last rule is the downgrade
+defence: a forger of secp256k1 simply leaves the field out, so once every
+attestation in circulation is co-signed, set `PQ_COSIGN_REQUIRED=1` and the
+well-known document tells every verifier to require it. Without the published
+keys a verifier reports the `pqCosign` check as unverified but does not count it
+toward `valid`.
+
 ## Rotation
 
 The issuer list is an array. Publish the new address alongside the old, sign new
 attestations with the new key, and drop the old one once every attestation
-signed with it has aged out.
+signed with it has aged out. ML-DSA-87 keys rotate the same way: publish the
+new key in `pqCosign.keys`, co-sign with it, and keep the old entry (status
+`retired`) until its attestations have aged out.

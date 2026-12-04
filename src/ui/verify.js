@@ -13,12 +13,15 @@
 import { create2Address } from '../create2.js';
 import { eip55Checksum } from '../address.js';
 import { verifyAttestation } from '../attestation.js';
+import { pqPolicyFromWellKnown } from '../pq-cosign.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** @type {string[] | null} */
 let issuers = null;
+/** @type {{ keys: object[], require: boolean } | null} */
+let pq = null;
 let issuerError = '';
 loadIssuers();
 
@@ -28,6 +31,7 @@ async function loadIssuers() {
 		if (!r.ok) throw new Error(`HTTP ${r.status}`);
 		const data = await r.json();
 		issuers = Array.isArray(data.issuers) ? data.issuers.map((i) => i.address) : null;
+		pq = pqPolicyFromWellKnown(data);
 		if (!issuers?.length) throw new Error('no issuers published');
 	} catch (e) {
 		issuerError = e.message;
@@ -81,7 +85,7 @@ function verify() {
 	}
 	if (doc && doc.attestation && typeof doc.attestation === 'object') doc = doc.attestation;
 
-	const result = verifyAttestation(doc, issuers ? { issuers } : {});
+	const result = verifyAttestation(doc, { ...(issuers ? { issuers } : {}), ...(pq ? { pq } : {}) });
 	const passed = result.checks.filter((c) => c.pass).length;
 	const derivation = result.checks.find((c) => c.id === 'derivation');
 

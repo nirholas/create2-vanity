@@ -4,7 +4,7 @@
 browser, then check it is actually free on every chain before you deploy.**
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-43%20passing-brightgreen.svg)](./tests)
+[![Tests](https://img.shields.io/badge/tests-56%20passing-brightgreen.svg)](./tests)
 [![No keys](https://img.shields.io/badge/keys-none%20involved-34d399.svg)](#there-is-no-key-here)
 
 **Try it without installing anything:** `npx wrangler deploy --temporary` puts this
@@ -118,7 +118,7 @@ git clone https://github.com/nirholas/create2-vanity
 cd create2-vanity
 npm install
 npm run dev            # site on http://localhost:5182, API on http://localhost:8789
-npm test               # 43 tests
+npm test               # 56 tests
 ```
 
 Production, Cloudflare Workers, Docker and Cloud Run: [docs/deploy.md](docs/deploy.md).
@@ -175,6 +175,7 @@ re-confirms it rather than asking you to take it on faith.
 | Verify | [`verify.html`](verify.html) | Re-derive an address, verify an attestation, and the Solidity to do it on chain. |
 | Derivation | [`src/create2.js`](src/create2.js) | CREATE2, CREATE, init-code hashing, artifact reading, deploy calldata. |
 | Attestations | [`src/attestation.js`](src/attestation.js) | EIP-712 issue and verify, with the type hash a contract needs. |
+| Post-quantum co-signature | [`src/pq-cosign.js`](src/pq-cosign.js) | ML-DSA-87 co-signs every attestation, so its provenance survives a break of secp256k1. |
 | Chains | [`src/chains.js`](src/chains.js) | The registry, and the probe that re-verifies it. |
 | HTTP API | [`server/`](server) | One Fetch handler, identical on Node and Cloudflare. |
 | CLI | [`cli/create2-vanity.js`](cli/create2-vanity.js) | `grind`, `derive`, `hash`, `quote`, `available`, `verify`, `chains`. |
@@ -252,6 +253,8 @@ The site ships its own documentation page at `/docs.html`.
 | Variable | Meaning |
 | --- | --- |
 | `ATTESTATION_KEY` | 32-byte secp256k1 key (hex) for signing attestations. Unset means an ephemeral per-process key, reported in every response. A signing identity, not a wallet: do not fund it. |
+| `ATTESTATION_PQ_SEED` | 32-byte ML-DSA-87 seed (hex) that co-signs every attestation; its public key is published in `/.well-known/create2-vanity.json`. `npm run keygen` mints it with the issuer key. |
+| `PQ_COSIGN_REQUIRED` | `1` rejects attestations without a valid co-signature. Enable once every attestation in circulation is co-signed. |
 | `PORT` | Node listen port. Default 8789. |
 | `CREATE2_VANITY_API` | Default remote API for `verify`. |
 
