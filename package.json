@@ -24,7 +24,7 @@
     "./package.json": "./package.json"
   },
   "files": ["src", "cli", "mcp", "server", "docs", "README.md", "LICENSE", "NOTICE"],
-  "engines": { "node": ">=20" },
+  "engines": { "node": "^22.20.0 || >=24.5.0" },
   "scripts": {
     "dev": "concurrently -n web,api -c green,cyan \"vite\" \"node --watch server/index.mjs\"",
     "dev:web": "vite",
