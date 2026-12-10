@@ -31,7 +31,7 @@ import { pqPolicyFromWellKnown } from '../src/pq-cosign.js';
 import { CHAINS, FACTORY_LABELS, getChain, hasCode, ARACHNID_PROXY } from '../src/chains.js';
 
 const PKG = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const DEFAULT_API = process.env.CREATE2_VANITY_API || 'https://create2-vanity.dev';
+const DEFAULT_API = process.env.CREATE2_VANITY_API || 'https://create2-vanity.nirholas.workers.dev';
 const GRIND_MAX_MS = Number(process.env.CREATE2_VANITY_MAX_GRIND_MS || 120_000);
 
 const PATTERN_SHAPE = {

@@ -7,10 +7,16 @@
 	<meta name="description" content="How CREATE2 addresses are derived, why init code must include constructor arguments, how difficulty works, why a portable address is not an available one, and how to run the whole tool yourself.">
 	<link rel="icon" href="/favicon.svg">
 	<link rel="stylesheet" href="/src/ui/site.css">
-	<link rel="canonical" href="https://create2-vanity.dev/docs.html">
+	<link rel="canonical" href="https://create2-vanity.nirholas.workers.dev/docs.html">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="Documentation for create2-vanity">
 	<meta property="og:description" content="The derivation, init code, difficulty, cross-chain availability, attestations, the API, the CLI, the MCP server and self-hosting.">
+	<meta property="og:url" content="https://create2-vanity.nirholas.workers.dev/docs.html">
+	<meta property="og:image" content="https://create2-vanity.nirholas.workers.dev/og.png">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:image" content="https://create2-vanity.nirholas.workers.dev/og.png">
 </head>
 <body>
 	<a href="#main-content" class="skip-link">Skip to main content</a>
@@ -186,7 +192,7 @@ result.checks.find(c =&gt; c.id === 'derivation').pass;   // needs no issuer at 
 					<tr><td><code>GET /api/salt</code></td><td>A random 32-byte salt.</td></tr>
 				</tbody>
 			</table>
-			<pre><code>curl -s https://create2-vanity.dev/api/derive \
+			<pre><code>curl -s https://create2-vanity.nirholas.workers.dev/api/derive \
   -H 'content-type: application/json' \
   -d '{"deployer":"0x4e59b44847b379578588920ca78fbf26c0b4956c",
        "salt":"0xfc1ecd1953bb17cf798c1eaeed287873008f3a3038f438e9e74c3b33ce370ef5",

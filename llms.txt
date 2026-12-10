@@ -1,8 +1,8 @@
 # create2-vanity
 
-> Model deterministic EVM CREATE2 addresses and salt search difficulty.
+> Open-source CREATE2 vanity address grinder: find a salt for a custom smart-contract address in the browser, CLI, HTTP API or MCP server, and check it is free on every supported EVM chain. No private key involved.
 
-create2-vanity is an open-source repository by nirholas, part of the three.ws ecosystem.
+create2-vanity is an open-source repository by nirholas, part of the three.ws ecosystem. Live site: https://create2-vanity.nirholas.workers.dev
 
 ## Docs
 
@@ -23,6 +23,6 @@ create2-vanity is an open-source repository by nirholas, part of the three.ws ec
 - [Source](https://github.com/nirholas/create2-vanity)
 - [Issues](https://github.com/nirholas/create2-vanity/issues)
 - [Discussions](https://github.com/nirholas/create2-vanity/discussions)
-- [Homepage](https://create2-vanity.gold-cornucopia.workers.dev)
+- [Homepage](https://create2-vanity.nirholas.workers.dev)
 - [three.ws](https://three.ws): the platform this is part of
 - [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)

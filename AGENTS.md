@@ -4,29 +4,22 @@ Operating notes for AI coding agents (Claude Code, Codex, Cursor, Copilot and ot
 
 ## What this repository is
 
-Model deterministic EVM CREATE2 addresses and salt search difficulty.
+A CREATE2 vanity address grinder: a browser site, an HTTP API, a CLI and an MCP server that search salts for a deterministic contract address, check it is free on every supported EVM chain, and verify EIP-712 grind attestations. No private key is involved anywhere.
 
-- Homepage: https://create2-vanity.gold-cornucopia.workers.dev
+- Homepage: https://create2-vanity.nirholas.workers.dev
 - Source: https://github.com/nirholas/create2-vanity
 - Primary language: JavaScript
 - License: Apache License 2.0 (see the LICENSE file)
 
 ## Repository layout
 
-- `cli/`
-- `docs/`
-- `mcp/`
-- `public/`
-- `server/`
-- `src/`
-- `tests/`
-- `worker/`
-- `README.md`
-- `LICENSE`
-- `CONTRIBUTING.md`
-- `SECURITY.md`
-- `package.json`
-- `Dockerfile`
+- `src/`: the library (CREATE2 derivation, grinders, attestations, post-quantum co-signature, chain registry) and `src/ui/` for the site.
+- `index.html`, `deploy.html`, `verify.html`, `docs.html`: the four Vite pages. Their canonical, Open Graph and Twitter tags use the live site host.
+- `server/`: one Fetch handler (`app.mjs`) shared by the Node server (`index.mjs`) and the Cloudflare Worker (`worker/index.js`), plus the discovery documents (`discovery.mjs`: robots.txt, sitemap.xml, llms.txt, openapi.json, `/.well-known/*`).
+- `cli/create2-vanity.js` and `mcp/index.js`: the command line and the MCP server (`create2-vanity mcp`).
+- `public/`: static files copied into the build (`favicon.svg`, `og.png`).
+- `tests/`: `node --test` suites. `docs/`: derivation, attestation protocol, deploy guide.
+- `wrangler.toml`: Worker config. `html_handling = "none"` is deliberate, so `/deploy.html` is served as itself instead of redirecting to `/deploy`.
 
 Tests live in `tests/`. Add or update a test next to the code you change.
 
@@ -45,6 +38,7 @@ npm install
 | build | `npm run build` |
 | test | `npm test` |
 | build image | `docker build .` |
+| deploy the Worker | `npm run build && npx wrangler deploy` |
 
 Run the test and lint commands above before you consider a change finished. If a command fails on code you did not touch, say so in your report instead of silently skipping it.
 

@@ -6,6 +6,9 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "dist"
 binding = "ASSETS"
+# Serve deploy.html at /deploy.html. The default would redirect it to /deploy,
+# which no canonical link, sitemap entry or in-page link uses.
+html_handling = "none"
 
 # Attestations are signed with this key. Set it once with:
 #   npx wrangler secret put ATTESTATION_KEY

@@ -1,17 +1,10 @@
 # create2-vanity
 
-**Grind a deterministic contract address by searching CREATE2 salts, in your
-browser, then check it is actually free on every chain before you deploy.**
+create2-vanity is an open-source CREATE2 vanity address grinder: it searches salts for a deterministic smart-contract address (for example one starting with `beef`), checks that the address is still free on every supported EVM chain, and ships as a browser site, an HTTP API, a CLI and an MCP server. No private key is involved anywhere.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-56%20passing-brightgreen.svg)](./tests)
-[![No keys](https://img.shields.io/badge/keys-none%20involved-34d399.svg)](#there-is-no-key-here)
 
-**Try it without installing anything:** `npx wrangler deploy --temporary` puts this
-whole thing (site, API and discovery documents) on a Cloudflare Workers URL in
-about thirty seconds and needs no account, no token and no configuration. That
-preview is disposable and gets a fresh subdomain every time; `npx wrangler deploy`
-with a Workers-scoped token puts it somewhere permanent.
+**Live site: https://create2-vanity.nirholas.workers.dev** (grinder, deploy, verify and docs pages, plus the API at `/api/*`).
 
 ```bash
 npx create2-vanity grind --init-code-hash 0x30f9… --prefix beef
@@ -118,7 +111,7 @@ git clone https://github.com/nirholas/create2-vanity
 cd create2-vanity
 npm install
 npm run dev            # site on http://localhost:5182, API on http://localhost:8789
-npm test               # 56 tests
+npm test               # 59 tests
 ```
 
 Production, Cloudflare Workers, Docker and Cloud Run: [docs/deploy.md](docs/deploy.md).
@@ -257,6 +250,44 @@ The site ships its own documentation page at `/docs.html`.
 | `PQ_COSIGN_REQUIRED` | `1` rejects attestations without a valid co-signature. Enable once every attestation in circulation is co-signed. |
 | `PORT` | Node listen port. Default 8789. |
 | `CREATE2_VANITY_API` | Default remote API for `verify`. |
+
+## FAQ
+
+### What is a CREATE2 vanity address?
+
+A contract address chosen by searching for a salt. EIP-1014 defines `address = keccak256(0xff ‖ deployer ‖ salt ‖ keccak256(initCode))[12:]`, so trying salts until the address starts or ends with a pattern you like (`beef`, `0000`) gives you a contract address you can predict before deploying.
+
+### Does this need a private key?
+
+No. The inputs are a deployer address, a salt and the init-code hash, all public. The grinder never asks for, stores or sends a key, and no endpoint accepts one. This is different from a wallet vanity generator, where the grind produces a private key.
+
+### Where does the grinding run?
+
+On the site, in your browser, in one Web Worker per core. The CLI (`npx create2-vanity grind`) grinds on your machine across every core. The `POST /api/grind` endpoint grinds on the server, with a per-request time budget, and is on by default because a salt is a public number you can re-derive with one keccak. Use the CLI for long patterns.
+
+### How long does a pattern take?
+
+Each hex character costs a factor of 16, so an n-character prefix or suffix takes about 16^n attempts on average (`beef` is 65,536). EIP-55 mixed-case matching costs an extra 2x per letter. `create2-vanity quote --prefix beef` or `POST /api/quote` prints the expected attempts and the p50/p90/p99 figures.
+
+### Why is my predicted address wrong after deploying?
+
+Almost always because the init code that was hashed lacked the constructor arguments. Init code is the deploy bytecode with the ABI-encoded constructor arguments appended. Load a Foundry or Hardhat artifact (`create2-vanity hash --artifact out/Token.sol/Token.json`) and the tool lists the arguments you still have to append.
+
+### Is the same address free on every chain?
+
+Not necessarily. The same deployer, init code and salt give the same address on every chain where that deployer exists, but the address can already hold code on one chain and be free on the rest. `create2-vanity available 0x…` and the deploy page check each supported chain, and the deploy page repeats the check for the chosen chain right before signing.
+
+### Which factories and chains are supported?
+
+Deployers: the Arachnid deterministic-deployment-proxy, CreateX, the Safe proxy factory v1.4.1 and the Coinbase Smart Wallet factory. Chains: see the table above (Ethereum, Base, Arbitrum One, Robinhood Chain, OP Mainnet, Polygon, BNB Chain, Avalanche C-Chain and three testnets). `npm test` re-confirms the registry with `eth_getCode` against the listed public RPCs.
+
+### How do I use it from an AI assistant?
+
+Add the MCP server (`npx -y create2-vanity mcp`, config in the MCP section above). It exposes six tools: derive, quote, grind, availability, attestation verification and chains. None touches key material.
+
+### Can I trust the attestations?
+
+The central claim is recomputed, not trusted: the verifier re-derives the address from the attested deployer, salt and init-code hash, so a false derivation fails with or without the signature. The signature (EIP-712, plus an ML-DSA-87 co-signature) only identifies the issuer. The public deployment at the live site runs without a configured `ATTESTATION_KEY`, so its issuer key is ephemeral (`/api/health` reports `"ephemeral": true`); self-host with your own key for a durable identity.
 
 ## Provenance
 

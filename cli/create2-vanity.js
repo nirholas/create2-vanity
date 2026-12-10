@@ -30,7 +30,7 @@ import { verifyAttestation } from '../src/attestation.js';
 import { pqPolicyFromWellKnown } from '../src/pq-cosign.js';
 import { CHAINS, getChain, hasCode, ARACHNID_PROXY, FACTORY_LABELS } from '../src/chains.js';
 
-const DEFAULT_API = process.env.CREATE2_VANITY_API || 'https://create2-vanity.dev';
+const DEFAULT_API = process.env.CREATE2_VANITY_API || 'https://create2-vanity.nirholas.workers.dev';
 
 const argv = process.argv.slice(2);
 const command = argv[0];

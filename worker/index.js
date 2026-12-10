@@ -22,7 +22,13 @@ export default {
 	async fetch(request, env) {
 		const response = await handle(request, env);
 		if (response) return response;
-		if (env.ASSETS) return env.ASSETS.fetch(request);
+		if (env.ASSETS) {
+			// wrangler.toml turns off HTML handling so /deploy.html is served as
+			// itself, which also stops the root from resolving to index.html.
+			const url = new URL(request.url);
+			if (url.pathname === '/') url.pathname = '/index.html';
+			return env.ASSETS.fetch(new Request(url, request));
+		}
 		return new Response('not found', { status: 404 });
 	},
 };
