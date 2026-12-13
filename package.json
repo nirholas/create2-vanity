@@ -49,7 +49,7 @@
   "devDependencies": {
     "concurrently": "^10.1.0",
     "three": "^0.187.0",
-    "vite": "^7.3.7",
+    "vite": "^8.4.2",
     "wrangler": "^4.172.1"
   },
   "publishConfig": { "access": "public" },
